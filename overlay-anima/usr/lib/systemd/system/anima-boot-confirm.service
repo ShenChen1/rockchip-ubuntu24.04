@@ -6,6 +6,7 @@ ConditionFileIsExecutable=/usr/bin/updateEngine
 
 [Service]
 Type=oneshot
+ExecStartPre=-/usr/bin/systemctl stop bootanim.service
 ExecStart=/usr/bin/updateEngine --misc=now
 RemainAfterExit=yes
 

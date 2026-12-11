@@ -1,0 +1,30 @@
+[Unit]
+Description=ANIMA boot animation
+DefaultDependencies=no
+After=local-fs.target systemd-udev-trigger.service
+# Finish fbdev takeover before the SDK opens the DRM master via modetest.
+Before=async-commit.service sysinit.target shutdown.target
+Conflicts=shutdown.target
+ConditionKernelCommandLine=!nosplash
+ConditionPathExists=/dev/fb0
+ConditionFileIsExecutable=/usr/bin/ffmpeg
+ConditionPathExists=/usr/share/anima/bootanimation.mp4
+
+[Service]
+Type=simple
+# Render the first frame before switching scanout.
+ExecStartPre=/usr/bin/ffmpeg -nostdin -hide_banner -loglevel error -i /usr/share/anima/bootanimation.mp4 -an -frames:v 1 -pix_fmt bgra -f fbdev /dev/fb0
+# Activate fbdev scanout explicitly when fbcon leaves the boot logo on screen.
+ExecStartPre=/bin/sh -c 'echo 32 > /sys/class/graphics/fb0/bits_per_pixel'
+ExecStart=/usr/bin/ffmpeg -nostdin -hide_banner -loglevel error -re -stream_loop -1 -i /usr/share/anima/bootanimation.mp4 -an -pix_fmt bgra -f fbdev /dev/fb0
+# Clear fbdev after the player can no longer write another frame.
+ExecStopPost=-/bin/sh -c 'read -r stride < /sys/class/graphics/fb0/stride && \
+    IFS=, read -r _ height < /sys/class/graphics/fb0/virtual_size && \
+    exec /usr/bin/dd if=/dev/zero of=/dev/fb0 bs="$$stride" count="$$height" conv=nocreat,notrunc status=none'
+KillMode=control-group
+KillSignal=SIGINT
+SuccessExitStatus=255 SIGINT
+TimeoutStopSec=2s
+
+[Install]
+WantedBy=sysinit.target

@@ -251,6 +251,8 @@ if [[ ${RK_ROOTFS_HOSTNAME:-} == anima ]]; then
     (set -o pipefail
      tar -C overlay-anima -cf - . |
          sudo tar -C "$TARGET_ROOTFS_DIR" --no-overwrite-dir --no-same-owner -xpf -)
+    sudo rm -f "$TARGET_ROOTFS_DIR/usr/bin/bootanim" \
+        "$TARGET_ROOTFS_DIR/etc/systemd/system/graphical.target.wants/bootanim.service"
 fi
 
 ## hack the serial
