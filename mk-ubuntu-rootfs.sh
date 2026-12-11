@@ -409,6 +409,7 @@ apt list --upgradable | cut -d/ -f1 | xargs apt-mark hold
 echo -e "\033[47;36m ------- Custom Script ------- \033[0m"
 systemctl mask systemd-networkd-wait-online.service
 systemctl mask NetworkManager-wait-online.service
+systemctl mask nmbd.service
 systemctl disable hostapd
 systemctl enable wifi-init.service bt-init.service
 rm /lib/systemd/system/wpa_supplicant@.service
