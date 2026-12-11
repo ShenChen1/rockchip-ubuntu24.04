@@ -1,0 +1,16 @@
+[Unit]
+Description=frp client (%i)
+After=network.target
+ConditionFileIsExecutable=/usr/local/bin/frpc
+ConditionFileNotEmpty=/etc/frp/%i.toml
+RequiresMountsFor=/etc/frp
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+DynamicUser=yes
+LoadCredential=frpc.toml:/etc/frp/%i.toml
+ExecStart=/usr/local/bin/frpc -c ${CREDENTIALS_DIRECTORY}/frpc.toml
+Restart=always
+RestartSec=5s
+TimeoutStopSec=10s

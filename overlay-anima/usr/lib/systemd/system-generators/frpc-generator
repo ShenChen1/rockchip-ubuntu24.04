@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+export LC_ALL=C
+
+[ "$#" -ge 1 ] || exit 1
+[ -f /usr/local/bin/frpc ] && [ -x /usr/local/bin/frpc ] || exit 0
+[ -d /etc/frp ] && [ ! -L /etc/frp ] || exit 0
+if [ "$(stat -c '%u:%g:%a' /etc/frp)" != 0:0:700 ]; then
+    echo "frpc-generator: /etc/frp must be root:root mode 0700" >&2
+    exit 0
+fi
+
+wants=$1/multi-user.target.wants
+template=/etc/systemd/system/frpc@.service
+unit_name_max=255
+
+for config in /etc/frp/*.toml; do
+    [ -f "$config" ] && [ ! -L "$config" ] && [ -s "$config" ] || continue
+    [ "$(stat -c %u -- "$config")" = 0 ] || continue
+    instance=${config##*/}
+    instance=${instance%.toml}
+    case "$instance" in
+        ''|*[!A-Za-z0-9_.-]*) continue ;;
+    esac
+    unit=frpc@$instance.service
+    [ "${#unit}" -le "$unit_name_max" ] || continue
+    mkdir -p -- "$wants"
+    ln -sfT -- "$template" "$wants/$unit"
+done
